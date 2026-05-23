@@ -278,7 +278,7 @@ void daAlink_c::setSyncCanoePos() {
     }
 
     daPy_addCalcShort(&mProcVar4.field_0x3010, var_r29, 3, 0x1000, 0x100);
-    field_0x30a2 = mProcVar4.field_0x3010;
+    mNeckRotationY = mProcVar4.field_0x3010;
     cLib_chaseF(&field_0x33f0, var_f31, 0.2f);
 }
 
@@ -338,9 +338,9 @@ int daAlink_c::checkNextActionCanoe() {
 int daAlink_c::procCanoeRideInit() {
     commonProcInit(PROC_CANOE_RIDE);
     setHeavyBoots(0);
-    mRideAcKeep.setData(field_0x27f4);
+    mRideAcKeep.setData(mRideTargetAc);
     deleteEquipItem(FALSE, FALSE);
-    daCanoe_c* canoe = (daCanoe_c*)field_0x27f4;
+    daCanoe_c* canoe = (daCanoe_c*)mRideTargetAc;
 
     setSingleAnime(ANM_HANG_CLIMB_TOP, mpHIO->mWallHang.mWallCatch.m.mClimbAnm.mSpeed,
                    mpHIO->mWallHang.mWallCatch.m.mClimbStartFrame,

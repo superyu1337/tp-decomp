@@ -1605,7 +1605,7 @@ public:
     bool setShapeAngleToAtnActor(int);
     void initServiceWaitTime();
     bool checkZeroSpeedF() const;
-    void setNormalSpeedF(f32 i_speed, f32 i_deceleration);
+    void setNormalSpeedF(f32 i_speed_delta, f32 i_deceleration_rate);
     f32 getStickAngleDistanceRate();
     void setSpeedAndAngleNormal();
     void setSpeedAndAngleAtn();
@@ -3373,7 +3373,7 @@ public:
     virtual void setDkCaught(fopAc_ac_c* i_dkActor);
     virtual void onPressedDamage(cXyz const&, s16);
     virtual bool checkPriActorOwn(fopAc_ac_c const* i_actor) const {
-        return field_0x27f4 == i_actor;
+        return mRideTargetAc == i_actor;
     }
     virtual bool onWolfEnemyBiteAll(fopAc_ac_c* i_enemy, daPy_py_c::daPy_FLG2 i_flag);
     virtual bool checkWolfEnemyBiteAllOwn(fopAc_ac_c const* i_actor) const {
@@ -3605,7 +3605,7 @@ public:
 
     void setEndGanonThrow() { mProcVar3.field_0x300e = 1; }
 
-    s16 getProcNeckX() { return field_0x30a0; }
+    s16 getProcNeckX() { return mNeckRotationX; }
     s16 getMidnaProcNeckY() { return field_0x30d4; }
     f32 getEyeMoveRateY() { return field_0x33f4; }
     f32 getMidnaEyeMoveRateX() { return field_0x33f8; }
@@ -4069,7 +4069,7 @@ public:
     /* 0x027E8 */ dAttList_c* mAttList2;
     /* 0x027EC */ fopAc_ac_c* mTargetedActor;
     /* 0x027F0 */ fopAc_ac_c* field_0x27f0;
-    /* 0x027F4 */ fopAc_ac_c* field_0x27f4;
+    /* 0x027F4 */ fopAc_ac_c* mRideTargetAc;
     /* 0x027F8 */ fopAc_ac_c* field_0x27f8;
     /* 0x027FC */ fopAc_ac_c* field_0x27fc;
     /* 0x02800 */ daTagMmsg_c* mMidnaMsg;
@@ -4172,7 +4172,7 @@ public:
     /* 0x02FBB */ u8 mGndPolyAtt0;
     /* 0x02FBC */ u8 field_0x2fbc;
     /* 0x02FBD */ u8 mGndPolyAtt1;
-    /* 0x02FBE */ u8 field_0x2fbe;
+    /* 0x02FBE */ u8 mOxygenPreWarningTimer;
     /* 0x02FBF */ u8 mClothesChangeWaitTimer;
     /* 0x02FC0 */ u8 field_0x2fc0;
     /* 0x02FC1 */ u8 field_0x2fc1;
@@ -4293,11 +4293,11 @@ public:
     /* 0x0308C */ s16 field_0x308c;
     /* 0x0308E */ s16 mFastShotTime;
     /* 0x03090 */ s16 field_0x3090;
-    /* 0x03092 */ s16 field_0x3092;
+    /* 0x03092 */ s16 mWallFollowAngleY;
     /* 0x03094 */ s16 field_0x3094[3];
     /* 0x0309A */ s16 field_0x309a[3];
-    /* 0x030A0 */ s16 field_0x30a0;
-    /* 0x030A2 */ s16 field_0x30a2;
+    /* 0x030A0 */ s16 mNeckRotationX;
+    /* 0x030A2 */ s16 mNeckRotationY;
     /* 0x030A4 */ s16 field_0x30a4;
     /* 0x030A6 */ s16 field_0x30a6;
     /* 0x030A8 */ u16 field_0x30a8;

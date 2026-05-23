@@ -69,8 +69,8 @@ void daAlink_c::checkOxygenTimer() {
             offOxygenTimer();
         } else if (is_hide_timer) {
             dComIfGp_setOxygenCount(dComIfGp_getMaxOxygen());
-            if (field_0x2fbe < 90) {
-                field_0x2fbe++;
+            if (mOxygenPreWarningTimer < 90) {
+                mOxygenPreWarningTimer++;
             } else {
                 offOxygenTimer();
             }
@@ -78,8 +78,8 @@ void daAlink_c::checkOxygenTimer() {
             dComIfGp_setOxygenCount(-1);
         }
     } else if (!is_hide_timer && !checkZoraWearAbility()) {
-        if (field_0x2fbe != 0) {
-            field_0x2fbe--;
+        if (mOxygenPreWarningTimer != 0) {
+            mOxygenPreWarningTimer--;
         } else {
             dComIfGp_onOxygenShowFlag();
             dComIfGp_setOxygen(dComIfGp_getMaxOxygen());
@@ -91,7 +91,7 @@ void daAlink_c::offOxygenTimer() {
     dComIfGp_offOxygenShowFlag();
     dComIfGp_setOxygen(dComIfGp_getMaxOxygen());
 
-    field_0x2fbe = 90;
+    mOxygenPreWarningTimer = 90;
 }
 
 BOOL daAlink_c::checkPossibleWaterInMode() const {
@@ -112,7 +112,7 @@ void daAlink_c::setWaterInAnmRate(daPy_frameCtrl_c* i_frameCtrl, f32 i_rate) {
     i_frameCtrl->setRate(i_rate);
 }
 
-void daAlink_c::swimBgCheck(f32 param_0) {
+void daAlink_c::swimBgCheck(f32 i_wall_distance) {
     offNoResetFlg1(FLG1_UNK_20000000);
 
     if (!getZoraSwim() && mProcID != PROC_METAMORPHOSE) {
@@ -122,19 +122,19 @@ void daAlink_c::swimBgCheck(f32 param_0) {
     cXyz linechk_start(current.pos);
     cXyz linechk_end;
 
-    s16 var_r29;
+    s16 swim_angle_y;
     if (getZoraSwim()) {
-        var_r29 = field_0x3080;
+        swim_angle_y = field_0x3080;
     } else {
-        var_r29 = mProcVar2.field_0x300c;
+        swim_angle_y = mProcVar2.field_0x300c;
         linechk_start.y += mpHIO->mWolf.mWlWallHang.m.mAutoWalkHeight;
     }
 
-    f32 var_f28 = param_0 * cM_scos(var_r29);
+    f32 distance_offset = i_wall_distance * cM_scos(swim_angle_y);
 
-    linechk_end.set(linechk_start.x + (var_f28 * cM_ssin(shape_angle.y)),
-                    linechk_start.y - param_0 * cM_ssin(var_r29),
-                    linechk_start.z + (var_f28 * cM_scos(shape_angle.y)));
+    linechk_end.set(linechk_start.x + (distance_offset * cM_ssin(shape_angle.y)),
+                    linechk_start.y - i_wall_distance * cM_ssin(swim_angle_y),
+                    linechk_start.z + (distance_offset * cM_scos(shape_angle.y)));
 
     if (!commonLineCheck(&linechk_start, &linechk_end)) {
         return;
@@ -146,12 +146,12 @@ void daAlink_c::swimBgCheck(f32 param_0) {
     if (cBgW_CheckBWall(tri.mNormal.y) &&
         (mProcID != PROC_METAMORPHOSE || dComIfG_Bgsp().GetWallCode(mLinkLinChk) != 7))
     {
-        cXyz sp14 = linechk_end - mLinkLinChk.GetCross();
+        cXyz position_offset = linechk_end - mLinkLinChk.GetCross();
 
-        f32 var_f29 = -sp14.absXZ() * cM_scos(sp14.atan2sX_Z() - cM_atan2s(-tri.mNormal.x, -tri.mNormal.z));
+        f32 wall_distance = -position_offset.absXZ() * cM_scos(position_offset.atan2sX_Z() - cM_atan2s(-tri.mNormal.x, -tri.mNormal.z));
 
-        f32 var_f31 = var_f29 * tri.mNormal.x;
-        f32 var_f30 = var_f29 * tri.mNormal.z;
+        f32 correction_x = wall_distance * tri.mNormal.x;
+        f32 correction_z = wall_distance * tri.mNormal.z;
 
         if (mProcID == PROC_METAMORPHOSE ||
             (getZoraSwim() && cLib_distanceAngleS(cM_atan2s(tri.mNormal.y, tri.mNormal.absXZ()),
@@ -160,27 +160,27 @@ void daAlink_c::swimBgCheck(f32 param_0) {
             onNoResetFlg1(FLG1_UNK_20000000);
         }
 
-        linechk_start.x -= var_f31;
-        linechk_start.z -= var_f30;
-        linechk_end.x -= var_f31;
-        linechk_end.z -= var_f30;
+        linechk_start.x -= correction_x;
+        linechk_start.z -= correction_z;
+        linechk_end.x -= correction_x;
+        linechk_end.z -= correction_z;
 
         if (commonLineCheck(&linechk_start, &linechk_end)) {
             dComIfG_Bgsp().GetTriPla(mLinkLinChk, &tri);
 
             if (cBgW_CheckBWall(tri.mNormal.y)) {
-                sp14 = linechk_end - mLinkLinChk.GetCross();
+                position_offset = linechk_end - mLinkLinChk.GetCross();
 
-                var_f29 = -sp14.absXZ() * cM_scos(sp14.atan2sX_Z() - cM_atan2s(-tri.mNormal.x, -tri.mNormal.z));
+                wall_distance = -position_offset.absXZ() * cM_scos(position_offset.atan2sX_Z() - cM_atan2s(-tri.mNormal.x, -tri.mNormal.z));
 
-                var_f31 += var_f29 * tri.mNormal.x;
-                var_f30 += var_f29 * tri.mNormal.z;
+                correction_x += wall_distance * tri.mNormal.x;
+                correction_z += wall_distance * tri.mNormal.z;
             }
         }
 
-        current.pos.x -= var_f31;
-        current.pos.z -= var_f30;
-        field_0x3092 = cM_atan2s(-var_f31, -var_f30);
+        current.pos.x -= correction_x;
+        current.pos.z -= correction_z;
+        mWallFollowAngleY = cM_atan2s(-correction_x, -correction_z);
     }
 }
 
@@ -201,49 +201,49 @@ void daAlink_c::setSpeedAndAngleSwim() {
         }
     }
 
-    f32 var_f31;
-    f32 var_f30;
-    s16 temp_r29;
+    f32 neck_change_factor;
+    f32 speed_delta;
+    s16 previous_angle;
     if (mProcID == PROC_SWIM_HOOKSHOT_MOVE && !checkHookshotWait()) {
-        var_f30 = 0.0f;
+        speed_delta = 0.0f;
     } else if (checkZoraSwimMove()) {
-        temp_r29 = shape_angle.y;
+        previous_angle = shape_angle.y;
 
         if (mTargetedActor != NULL && current.pos.abs2XZ(mTargetedActor->eyePos) > 22500.0f) {
             setShapeAngleToAtnActor(0);
         } else if (checkInputOnR()) {
-            s16 var_r28;
+            s16 target_angle;
             if (checkEventRun()) {
-                var_r28 = mMoveAngle;
+                target_angle = mMoveAngle;
             } else {
-                var_r28 = shape_angle.y + (16384.0f * cM_ssin(mStickAngle));
+                target_angle = shape_angle.y + (16384.0f * cM_ssin(mStickAngle));
             }
 
-            cLib_addCalcAngleS(&shape_angle.y, var_r28, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
+            cLib_addCalcAngleS(&shape_angle.y, target_angle, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
         }
 
         current.angle.y = shape_angle.y;
-        var_f30 = 3.0f * cM_scos(shape_angle.y - temp_r29);
+        speed_delta = 3.0f * cM_scos(shape_angle.y - previous_angle);
     } else if (!checkAttentionLock()) {
         if (checkInputOnR()) {
-            temp_r29 = shape_angle.y;
+            previous_angle = shape_angle.y;
             if (checkNoResetFlg0(FLG0_SWIM_UP)) {
                 cLib_addCalcAngleS(&shape_angle.y, mMoveAngle, mpHIO->mSwim.m.mTurnRate, mpHIO->mSwim.m.mMaxTurn, mpHIO->mSwim.m.mMinTurn);
             } else {
                 cLib_addCalcAngleS(&shape_angle.y, mMoveAngle, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
             }
 
-            f32 var_f29;
+            f32 stick_factor;
             if (checkUnderMove0BckNoArc(ANM_SWIM_DASH)) {
-                var_f29 = 1.0f;
+                stick_factor = 1.0f;
             } else {
-                var_f29 = mStickValue;
+                stick_factor = mStickValue;
             }
 
-            var_f30 = 3.0f * var_f29 * cM_scos(shape_angle.y - temp_r29);
+            speed_delta = 3.0f * stick_factor * cM_scos(shape_angle.y - previous_angle);
             cLib_addCalcAngleS(&current.angle.y, shape_angle.y, 2, 0x2000, 0x1000);
         } else {
-            var_f30 = 0.0f;
+            speed_delta = 0.0f;
         }
 
         if (checkZeroSpeedF()) {
@@ -262,51 +262,51 @@ void daAlink_c::setSpeedAndAngleSwim() {
                 current.angle.y = mMoveAngle;
             }
 
-            temp_r29 = current.angle.y;
+            previous_angle = current.angle.y;
             if (checkNoResetFlg0(FLG0_SWIM_UP)) {
                 cLib_addCalcAngleS(&current.angle.y, mMoveAngle, mpHIO->mSwim.m.mTurnRate, mpHIO->mSwim.m.mMaxTurn, mpHIO->mSwim.m.mMinTurn);
             } else {
                 cLib_addCalcAngleS(&current.angle.y, mMoveAngle, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
             }
 
-            var_f30 = mpHIO->mSwim.m.mAcceleration * mStickValue * cM_scos((s16)(current.angle.y - temp_r29));
+            speed_delta = mpHIO->mSwim.m.mAcceleration * mStickValue * cM_scos((s16)(current.angle.y - previous_angle));
         } else {
-            var_f30 = 0.0f;
+            speed_delta = 0.0f;
         }
     }
 
-    f32 var_f28;
+    f32 deceleration_rate;
     if (mpHIO->mSwim.m.mForwardMaxSpeed < mNormalSpeed && !checkZoraWearAbility()) {
-        var_f28 = mpHIO->mSwim.m.mDashDeceleration;
+        deceleration_rate = mpHIO->mSwim.m.mDashDeceleration;
     } else {
-        var_f28 = mpHIO->mSwim.m.mDeceleration;
+        deceleration_rate = mpHIO->mSwim.m.mDeceleration;
     }
 
-    setNormalSpeedF(var_f30, var_f28);
+    setNormalSpeedF(speed_delta, deceleration_rate);
 
     if (dComIfGp_checkPlayerStatus0(0, 0x10)) {
         mNormalSpeed = 0.0f;
     }
 
     if (checkSwimNeckUpDown()) {
-        s16 sp14;
+        s16 neck_rotation_adjustment_x;
         if (speed.y >= 0.0f) {
-            var_f31 = -speed.y / mpHIO->mSwim.m.mMaxFloatUpSpeed;
-            if (var_f31 < -1.0f) {
-                var_f31 = -1.0f;
+            neck_change_factor = -speed.y / mpHIO->mSwim.m.mMaxFloatUpSpeed;
+            if (neck_change_factor < -1.0f) {
+                neck_change_factor = -1.0f;
             }
-            sp14 = 6144.0f * var_f31;
+            neck_rotation_adjustment_x = 6144.0f * neck_change_factor;
         } else {
-            var_f31 = speed.y / maxFallSpeed;
-            if (var_f31 > 1.0f) {
-                var_f31 = 1.0f;
+            neck_change_factor = speed.y / maxFallSpeed;
+            if (neck_change_factor > 1.0f) {
+                neck_change_factor = 1.0f;
             }
-            sp14 = 8192.0f * var_f31;
+            neck_rotation_adjustment_x = 8192.0f * neck_change_factor;
         }
 
-        cLib_addCalcAngleS(&field_0x30a0, sp14, 5, 0x1000, 0x400);
+        cLib_addCalcAngleS(&mNeckRotationX, neck_rotation_adjustment_x, 5, 0x1000, 0x400);
     } else {
-        field_0x30a0 = 0;
+        mNeckRotationX = 0;
     }
 }
 
@@ -324,7 +324,7 @@ int daAlink_c::checkNextActionSwim() {
     }
 
     if (mAttList != NULL && mAttList->mType == fopAc_attn_ETC_e && checkNoResetFlg0(FLG0_SWIM_UP) &&
-        fopAcM_GetName(field_0x27f4) == fpcNm_CANOE_e)
+        fopAcM_GetName(mRideTargetAc) == fpcNm_CANOE_e)
     {
         setDoStatus(BUTTON_STATUS_GET_ON);
 
@@ -344,15 +344,15 @@ int daAlink_c::checkNextActionSwim() {
 }
 
 int daAlink_c::checkSwimAction(int param_0) {
-    f32 var_f31;
+    f32 water_entry_height;
     if (checkWolf()) {
         if (getMoveBGActorName(mLinkAcch.m_gnd, 0) == fpcNm_Obj_ITA_e) {
-            var_f31 = 200.0f;
+            water_entry_height = 200.0f;
         } else {
-            var_f31 = mpHIO->mWolf.mWlSwim.m.mStartHeight;
+            water_entry_height = mpHIO->mWolf.mWlSwim.m.mStartHeight;
         }
     } else {
-        var_f31 = mpHIO->mSwim.m.mStartHeight;
+        water_entry_height = mpHIO->mSwim.m.mStartHeight;
     }
 
     if (checkNoResetFlg0(FLG0_UNK_80)
@@ -362,37 +362,37 @@ int daAlink_c::checkSwimAction(int param_0) {
         && ((mProcID != PROC_WOLF_LOCK_ATTACK && mProcID != PROC_WOLF_LOCK_ATTACK_TURN) || mProcVar5.field_0x3012 == 0)
         && mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_17_e)
     {
-        f32 var_f29;
-        f32 var_f28;
-        f32 var_f30;
+        f32 max_swim_speed;
+        f32 max_fall_speed;
+        f32 current_height;
         
         if (checkWolf()) {
             if (checkWolfDashMode()) {
-                var_f29 = mpHIO->mWolf.mWlSwim.m.mMaxSpeed;
+                max_swim_speed = mpHIO->mWolf.mWlSwim.m.mMaxSpeed;
             } else {
-                var_f29 = mpHIO->mWolf.mWlSwim.m.mMaxSpeedWeak;
+                max_swim_speed = mpHIO->mWolf.mWlSwim.m.mMaxSpeedWeak;
             }
 
-            var_f28 = mpHIO->mWolf.mWlSwim.m.mMaxFallSpeed;
+            max_fall_speed = mpHIO->mWolf.mWlSwim.m.mMaxFallSpeed;
         } else {
-            var_f29 = getSwimFrontMaxSpeed();
-            var_f28 = getSwimMaxFallSpeed();
+            max_swim_speed = getSwimFrontMaxSpeed();
+            max_fall_speed = getSwimMaxFallSpeed();
         }
 
         if (dComIfGp_checkPlayerStatus1(0, 0x10000)) {
-            var_f30 = mLeftFootPos.y;
+            current_height = mLeftFootPos.y;
         } else if (dComIfGp_checkPlayerStatus1(0, 0x2000000)) {
-            var_f30 = (-65.0f + current.pos.y) - var_f31;
+            current_height = (-65.0f + current.pos.y) - water_entry_height;
         } else {
-            var_f30 = current.pos.y;
+            current_height = current.pos.y;
         }
 
-        if (mWaterY - var_f30 > var_f31 || (param_0 != 0 && mWaterY >= var_f30 && mWaterY - mLinkAcch.GetGroundH() > var_f31)) {
+        if (mWaterY - current_height > water_entry_height || (param_0 != 0 && mWaterY >= current_height && mWaterY - mLinkAcch.GetGroundH() > water_entry_height)) {
             cXyz sp14;
             offNoResetFlg0(FLG0_SWIM_UP);
             mZ2Link.setInWater(true);
 
-            mMaxSpeed = var_f29;
+            mMaxSpeed = max_swim_speed;
 
             if (!param_0) {
                 mNormalSpeed *= 0.75f;
@@ -421,11 +421,11 @@ int daAlink_c::checkSwimAction(int param_0) {
 
             if (checkModeFlg(2) && !checkPossibleWaterInMode()) {
                 dComIfGp_getVibration().StartShock(VIBMODE_S_POWER2, 1, cXyz(0.0f, 1.0f, 0.0f));
-                current.pos.y = var_f30 + var_f31;
+                current.pos.y = current_height + water_entry_height;
 
                 speed.y = 0.75f * field_0x3528.y;
-                if (speed.y < var_f28) {
-                    speed.y = var_f28;
+                if (speed.y < max_fall_speed) {
+                    speed.y = max_fall_speed;
                 } else if (speed.y > 0.0f) {
                     speed.y = 0.0f;
                 }
@@ -470,7 +470,7 @@ int daAlink_c::checkSwimAction(int param_0) {
             return procSwimUpInit();
         }
     } else if (!checkNoResetFlg0(FLG0_SWIM_UP) && !checkBootsOrArmorHeavy() && !checkPossibleWaterInMode() && !checkModeFlg(0x40000)) {
-        if (checkNoResetFlg0(FLG0_UNK_80) && mWaterY - current.pos.y > var_f31) {
+        if (checkNoResetFlg0(FLG0_UNK_80) && mWaterY - current.pos.y > water_entry_height) {
             if (checkWolf()) {
                 return procWolfSwimWaitInit(0);
             }
